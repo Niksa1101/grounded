@@ -27,6 +27,8 @@ row is skipped with a WARNING; the views get documentation only; one ticket, one
   failed on our side. The rates and their denominators do not change. Frontend: a new row and a clearer "Errors"
   label; `lib/openapi.json` and `lib/api-types.ts` regenerated. The two Vercel projects deploy separately: a page
   regenerated against the old backend fails to render and ISR keeps the previous page until the backend is out.
+  **Correction (R.33):** that holds for a background regeneration, not at build time. The build has no previous
+  page, prerendered against the old backend and failed; [R.33](R.33-metrics-build-skew.md) fixes it.
 - **4. JSON freshness (text only).** The Data Cache (60 s) and the CDN (`s-maxage=60`) stack, so the JSON of
   `/api/metrics` can be up to about two minutes old. The comments and Tech §19 say so; `s-maxage` stays (it saves
   function invocations). The page's "refreshes at most once a minute" is about how often it is rebuilt, not about the

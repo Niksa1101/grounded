@@ -73,6 +73,18 @@ describe("loadMetrics", () => {
     });
   });
 
+  // R.33: one merge deploys both projects, and the frontend build can finish first. It then
+  // prerenders against the old backend, whose summary lacks the newest field.
+  it("is unavailable when the summary lacks a field the page reads (an older backend)", async () => {
+    const older: { requests: Record<string, unknown> } = structuredClone(SUMMARY);
+    delete older.requests.rejected;
+    const fetchImpl = vi.fn().mockResolvedValue(Response.json(older));
+    expect(await loadMetrics("7d", config(fetchImpl))).toEqual({
+      ok: false,
+      code: "upstream_unavailable",
+    });
+  });
+
   it("is a timeout when the backend never answers, even if the abort signal is ignored", async () => {
     const fetchImpl = vi.fn(() => new Promise<Response>(() => {}));
     expect(await loadMetrics("7d", config(fetchImpl, { timeoutMs: 5 }))).toEqual({

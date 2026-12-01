@@ -101,19 +101,3 @@ function describeAge(seconds: number): string {
   if (hours < 36) return `${hours} hours ago`;
   return `${Math.round(hours / 24)} days ago`;
 }
-
-/** A minimal shape check of the backend's JSON before the page trusts it (the backend validates
- * with Pydantic; this only guards against a platform page or a different API answering). */
-export function isMetricsSummary(body: unknown): body is MetricsSummary {
-  if (typeof body !== "object" || body === null) return false;
-  const value = body as Record<string, unknown>;
-  return (
-    isWindow(value.window) &&
-    typeof value.generated_at === "string" &&
-    ["requests", "rates", "latency_ms", "cost"].every(
-      (key) => typeof value[key] === "object" && value[key] !== null,
-    ) &&
-    Array.isArray(value.daily) &&
-    Array.isArray(value.evals)
-  );
-}

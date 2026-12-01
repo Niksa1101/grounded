@@ -5,13 +5,8 @@
 import "server-only";
 
 import type { MetricsWindow, ProxyErrorCode, ProxyErrorResponse } from "./api";
-import {
-  DEFAULT_WINDOW,
-  isMetricsSummary,
-  isWindow,
-  type MetricsFailure,
-  type MetricsResult,
-} from "./metrics";
+import { DEFAULT_WINDOW, isWindow, type MetricsFailure, type MetricsResult } from "./metrics";
+import { isMetricsSummary } from "./metrics-shape";
 
 // Tech §14: the dashboard is revalidated every 60 s. Next's Data Cache keys a fetch by its URL and
 // init, so the page and the Route Handler share one cached entry per window: while the backend
