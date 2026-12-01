@@ -25,5 +25,7 @@ prerequisite. Decisions of the Author (2026-12-01): `requests` gets the field `r
 invalid eval row is skipped with a WARNING; the views get documentation only; one ticket, one PR.
 
 - [R.32 — Phase 8 review follow-ups](R.32-review-followups.md)
+- [R.33 — A new metrics API field must not break the frontend build](R.33-metrics-build-skew.md): the web build
+  failed after R.32 merged, because it prerendered against the backend that was still old (2026-12-01).
 
 Rules for working a ticket: [../README.md](../README.md).

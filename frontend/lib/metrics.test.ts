@@ -9,7 +9,6 @@ import {
   formatRate,
   formatUsd,
   formatUtc,
-  isMetricsSummary,
   isWindow,
   NO_DATA,
   STALE_AFTER_S,
@@ -106,15 +105,5 @@ describe("dataAge", () => {
   it("treats a clock behind the server as no age, and a bad timestamp as unknown", () => {
     expect(dataAge(generated, at(-120))?.stale).toBe(false);
     expect(dataAge("not a date", at(0))).toBeNull();
-  });
-});
-
-describe("isMetricsSummary", () => {
-  it("accepts the fixture and rejects other JSON", () => {
-    const result = fakeMetrics("full", "1d")!;
-    expect(result.ok && isMetricsSummary(result.data)).toBe(true);
-    expect(isMetricsSummary(null)).toBe(false);
-    expect(isMetricsSummary({ error: { code: "internal_error" } })).toBe(false);
-    expect(isMetricsSummary({ ...(result.ok ? result.data : {}), window: "2d" })).toBe(false);
   });
 });
