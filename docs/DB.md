@@ -15,7 +15,7 @@
 2. **Plain SQL is the interface.** Queries live in `.sql`-like string constants next to the code that uses them. Hybrid retrieval is a single readable SQL statement.
 3. **Everything is versioned.** Chunks belong to an `index_version`. Requests and eval runs record which index version, prompt version and retrieval config produced them.
 4. **Privacy by design.** No raw IP addresses. Question text has a retention limit. Public surfaces read only aggregates.
-5. **Fit the free tier.** Neon free storage is small (0.5 GB per project at the time of writing; verify). The design stays well under 100 MB.
+5. **Fit the free tier.** Neon free storage is small (1 GB per project, checked 2026-12-01 on neon.com/docs/introduction/plans). The design stays well under 100 MB.
 
 ## 2. Environments and connections
 

@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| Status | Phases 0–5 done. **The MVP is complete (2026-10-12):** the demo is live at `https://grounded-alpha.vercel.app` (another Vercel account since 2026-10-23, §12), and all four exit criteria of Phase 5 pass ([closeout](runbooks/mvp-closeout.md)). **Phase 6 done (2026-10-14):** `hybrid_rerank` rows are in both baselines, the lift is reported (nDCG@5 0.665 to 0.807, n = 25) and the degradation path is tested; rerank stays off in the demo ([§9](#phase-6--re-ranking-with-measured-lift), [§12](#12-assumptions-and-open-items)). **Phase 7 done (2026-10-15):** `/v1/ask` generates through the provider router, so a simulated 429 on Gemini is answered by Groq and the breaker skips Gemini until its reset, and the fallback rate is in `request_logs` and in the log lines. Nothing has been measured against live Groq or a real Gemini 429; the deployed demo has the fallback configured since 2026-10-23 ([§9](#phase-7--multi-provider-fallback--circuit-breaker), [§12](#12-assumptions-and-open-items)) |
+| Status | Phases 0–5 done. **The MVP is complete (2026-10-12):** the demo is live at `https://grounded-alpha.vercel.app` (another Vercel account since 2026-10-23, §12), and all four exit criteria of Phase 5 pass ([closeout](runbooks/mvp-closeout.md)). **Phase 6 done (2026-10-14):** `hybrid_rerank` rows are in both baselines, the lift is reported (nDCG@5 0.665 to 0.807, n = 25) and the degradation path is tested; rerank stays off in the demo ([§9](#phase-6--re-ranking-with-measured-lift), [§12](#12-assumptions-and-open-items)). **Phase 7 done (2026-10-15):** `/v1/ask` generates through the provider router, so a simulated 429 on Gemini is answered by Groq and the breaker skips Gemini until its reset, and the fallback rate is in `request_logs` and in the log lines. Nothing has been measured against live Groq or a real Gemini 429; the deployed demo has the fallback configured since 2026-10-23 ([§9](#phase-7--multi-provider-fallback--circuit-breaker), [§12](#12-assumptions-and-open-items)). **Phase 8 done (2026-12-01):** the public metrics dashboard is live, it shows p50/p95 per stage and shadow cost per 1k questions, and the calibration table is in the README; the live numbers come from one small manual session and include undiagnosed errors ([§9](#phase-8--observability-dashboard-cost-calibration), [§12](#12-assumptions-and-open-items)) |
 | Owner / Author | probniprobic4@gmail.com |
 | Last updated | 2026-10-15 |
 | Related | [Tech.md](Tech.md) · [DB.md](DB.md) · [../AGENTS.md](../AGENTS.md) · [../README.md](../README.md) |
@@ -381,6 +381,18 @@ What stays open after Phase 7 is under "Phase 7 closed" in §12.
 | README cost/latency section with real numbers | A |
 
 **Exit:** public dashboard live. p50/p95 per stage and shadow cost per 1k questions shown. Calibration table in README.
+
+**Status (2026-12-01): done.** 8.01 (#132, migration `0005` applied to Neon production the same day), 8.02 (#133), 8.03
+(#134, #135), 8.04 (#136) and 8.05 (this closeout). 8.04 and 8.05 are marked Author-owned in their tickets and were written
+by the Agent at the Author's delegation (2026-10-26).
+
+| # | Exit criterion | Status | Evidence |
+|---|---|---|---|
+| 1 | Public dashboard live | **Met** | `https://grounded-alpha.vercel.app/metrics/30d` loaded on 2026-12-01 with request counts, rates, latency, cost and the latest eval rows |
+| 2 | p50/p95 per stage and shadow cost per 1k questions shown | **Met**, on a small sample | The same page, numbers as of 2026-12-01 13:10 UTC: total 2,898 / 13,914 ms, embedding 189 / 306, retrieval 19 / 38, LLM 2,623 / 13,286 (n = 20); re-ranking has no data because it is off; $3.05 per 1,000 questions (16 served answers). All of it is one manual session of the Author's (README, "Production snapshot") |
+| 3 | Calibration table in the README | **Met** | README "Confidence calibration" (8.04), which a test compares with `eval/calibration/v1.md`. The check is weak: all 53 judged claims were supported and none fell in the low bucket |
+
+The numbers do not meet NFR-1 at p95 (8 s) and the session had errors; see "Phase 8 closed" in §12.
 
 ### Phase 9 — Hardening and polish (buffer)
 - Failure-mode analysis from real logs and eval failures (taxonomy + examples) → README.
@@ -896,3 +908,12 @@ Source: planning Q&A, 2026-09-24. Changing any of these requires an explicit dec
 - Golden set v2 ideas (from the Phase 0–1 review, item #4): write questions without looking at the documentation
   (so they aren't lexical paraphrases of a section), and report metrics separately for items with `source_section`
   null and not null. Tracked in ticket 9.06.
+- **Phase 8 closed (8.05, 2026-12-01).** The exit criteria pass (§9). What stays open, none of it fixed here: (1) *Live
+  errors.* 4 of 22 requests failed in the first measured session; the Author saw `503 provider_unavailable`. Not diagnosed:
+  `request_logs` (`outcome`, `error_code`, `provider`, the stage latencies) holds the rows of 2026-12-01, and Vercel's
+  runtime logs are kept for one hour on Hobby. (2) *Fallback and retry rates.* 9 of 20 generated requests used the
+  fallback and 6 of 20 needed a validation retry; the cause was not analysed. Both belong to the failure-mode analysis
+  (ticket 9.01). (3) *Latency.* p95 was 13,914 ms against the NFR-1 target of 8 s (n = 20, backend time, failed requests
+  included). (4) *Dashboard.* The row "Total (end to end)" is backend request time, without the proxy hop or the
+  browser's network; and on a quiet site the first visit shows an older cached copy. (5) *Sample.* One manual session,
+  no refusal in it; the numbers say little about real use.
