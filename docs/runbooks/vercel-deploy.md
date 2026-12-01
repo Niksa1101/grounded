@@ -289,7 +289,8 @@ quota on purpose and nothing else shows the providers a running instance has.
 What the line does not prove is that Groq answers: that needs a real Gemini failure, which nobody
 should provoke. The first real one leaves `breaker opened` (with `reason`, `open_s` and `derived`) and
 `provider attempt failed` lines and a `request_logs` row with `fallback_used` true (PRD §12, "Phase 7
-closed"). Until then the fallback is configured, not measured.
+closed"). Until then the fallback is configured, not measured. (Update 2026-12-01: the first live
+session used it; README, "Production snapshot".)
 
 **Two caveats to weigh before you do it** (PRD D57, §12):
 

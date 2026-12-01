@@ -15,7 +15,7 @@
 2. **Plain SQL is the interface.** Queries live in `.sql`-like string constants next to the code that uses them. Hybrid retrieval is a single readable SQL statement.
 3. **Everything is versioned.** Chunks belong to an `index_version`. Requests and eval runs record which index version, prompt version and retrieval config produced them.
 4. **Privacy by design.** No raw IP addresses. Question text has a retention limit. Public surfaces read only aggregates.
-5. **Fit the free tier.** Neon free storage is small (0.5 GB per project at the time of writing; verify). The design stays well under 100 MB.
+5. **Fit the free tier.** Neon free storage is small (1 GB per project, checked 2026-12-01 on neon.com/docs/introduction/plans). The design stays well under 100 MB.
 
 ## 2. Environments and connections
 
@@ -658,7 +658,7 @@ and then deleted by the ingest CLI (`grounded index prune`). Chunks and document
 | One index version (~3k chunks) + GIN index | ~25 MB |
 | 3 retained index versions | ~75 MB |
 | `request_logs` row | ~0.5 KB → 100k rows ≈ 50 MB |
-| Total expected | < 150 MB (well under the 0.5 GB free limit) |
+| Total expected | < 150 MB (well under the 1 GB free limit, checked 2026-12-01) |
 
 ## 12. Local tooling
 
