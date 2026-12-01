@@ -188,7 +188,8 @@ function Tables({ data }: { data: MetricsSummary }) {
             ["Partial answers", count(r.partial)],
             ["Not in the docs (insufficient context)", count(r.insufficient_context)],
             ["Throttled (rate limit or daily budget)", count(r.throttled)],
-            ["Errors", count(r.errors)],
+            ["Rejected (invalid input)", count(r.rejected)],
+            ["Errors (failed on our side)", count(r.errors)],
             ["Cache hits (part of the served answers above)", count(r.cache_hits)],
           ]}
         />

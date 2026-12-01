@@ -12,8 +12,9 @@ privacy tests search the serialized JSON for each of them.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator, Iterator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -137,6 +138,7 @@ async def test_an_empty_database_has_zero_counts_and_null_rates(
         "partial": 0,
         "insufficient_context": 0,
         "throttled": 0,
+        "rejected": 0,
         "errors": 0,
         "cache_hits": 0,
     }
@@ -258,13 +260,13 @@ async def test_counts_partition_the_total_and_rates_use_their_own_denominators(
         "partial": 1,
         "insufficient_context": 2,
         "throttled": 1,
-        "errors": 3,
+        "rejected": 1,  # bad_request: the client's input, not an error of the service
+        "errors": 2,
         "cache_hits": 2,
     }
     counts = summary.requests
-    assert (
-        counts.answered + counts.partial + counts.insufficient_context + counts.throttled
-    ) + counts.errors == counts.total
+    served = counts.answered + counts.partial + counts.insufficient_context
+    assert served + counts.throttled + counts.rejected + counts.errors == counts.total
     assert summary.rates.model_dump() == {
         "cache_hit": 2 / 7,  # over served
         "fallback": 2 / 6,  # over generated
@@ -317,6 +319,26 @@ async def test_daily_lists_every_utc_day_of_the_window_in_order(
     assert all(d.requests == 0 and d.p95_ms is None for d in daily[:-2])
     assert len((await fetch_metrics_summary(conn, "1d")).daily) == 1
     assert len((await fetch_metrics_summary(conn, "30d")).daily) == 30
+
+
+@pytest.mark.parametrize("session_zone", ["UTC", "America/New_York"])
+async def test_daily_starts_at_utc_midnight_whatever_the_session_timezone(
+    conn: psycopg.AsyncConnection[Any], session_zone: str
+) -> None:
+    # A zone behind UTC is the case that loses rows: a cutoff read in the session's zone lands hours
+    # after the first day's UTC midnight.
+    await conn.execute("SELECT set_config('TimeZone', %s, true)", (session_zone,))
+    cur = await conn.execute("SELECT now(), (now() AT TIME ZONE 'utc')::date")
+    row = await cur.fetchone()
+    assert row is not None
+    db_now: datetime = row[0]
+    today: date = row[1]
+    first_day = today - timedelta(days=6)  # the first of the 7d window
+    await insert(conn, age=db_now - datetime.combine(first_day, time(0, 30), tzinfo=UTC))
+
+    first = (await fetch_metrics_summary(conn, "7d")).daily[0]
+
+    assert (first.day, first.requests) == (first_day, 1)
 
 
 async def test_daily_percentiles_use_the_timed_rows_like_the_window_latency(
@@ -375,6 +397,38 @@ async def test_evals_are_the_latest_row_per_suite_and_config_with_a_tie_breaker(
     }
     assert first["metrics"] == {"faithfulness": 0.9, "n": 30}
     assert evals[1].report_url is None
+
+
+async def test_an_invalid_eval_row_is_left_out_and_logged_without_its_values(
+    conn: psycopg.AsyncConnection[Any], caplog: pytest.LogCaptureFixture
+) -> None:
+    await insert_eval(conn, id=UUID(int=1))
+    # The newest row of its (suite, config) is the broken one: the pair disappears, there is no
+    # fallback to the older valid row.
+    await insert_eval(conn, id=UUID(int=2), config="no_rag", age=timedelta(days=2))
+    await insert_eval(
+        conn,
+        id=UUID(int=3),
+        config="no_rag",
+        git_sha="b" * 40,
+        metrics=Jsonb({"faithfulness": None, "note": {"inner": "secret-metric-value"}}),
+    )
+
+    with caplog.at_level(logging.WARNING, logger="grounded.observability.metrics_summary"):
+        evals = (await fetch_metrics_summary(conn, "7d")).evals
+
+    assert [(e.config, e.git_sha) for e in evals] == [("hybrid", "a" * 40)]
+    (record,) = [r for r in caplog.records if r.message == "eval run skipped: invalid row"]
+    assert record.levelno == logging.WARNING
+    logged = vars(record)
+    assert (logged["suite"], logged["config"], logged["git_sha"]) == (
+        "generation",
+        "no_rag",
+        "b" * 40,
+    )
+    assert any(path.startswith("metrics.faithfulness") for path in logged["loc"])
+    assert "secret-metric-value" not in str(logged)
+    assert record.exc_info is None
 
 
 async def seed_everything(conn: psycopg.AsyncConnection[Any]) -> None:

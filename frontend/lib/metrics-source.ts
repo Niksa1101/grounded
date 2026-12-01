@@ -159,8 +159,9 @@ export async function serveMetrics(request: Request, config: MetricsConfig): Pro
     const [status, message] = FAILURES[result.code];
     return failure(status, result.code, message);
   }
-  // Aggregates only, the same for every visitor: a shared cache (Vercel's CDN) may keep it for the
-  // same minute as the Data Cache, so most requests never start the function.
+  // Aggregates only, the same for every visitor: a shared cache (Vercel's CDN) may keep it for a
+  // minute, so most requests never start the function. That minute is on top of the Data Cache's:
+  // an entry can be up to 60 s old when the CDN takes it, so the JSON can be about two minutes old.
   return Response.json(result.data, {
     headers: { "cache-control": `public, max-age=0, s-maxage=${METRICS_REVALIDATE_S}` },
   });

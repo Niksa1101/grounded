@@ -67,6 +67,25 @@ describe("MetricsDashboard", () => {
     expect(render("full")).toContain('href="https://github.com/example/grounded/actions/runs/1"');
   });
 
+  it("counts rejected input apart from the service's own errors", () => {
+    const result = fakeMetrics("full", "7d")!;
+    if (!result.ok) throw new Error("fixture");
+    const requests = { ...result.data.requests, rejected: 17, errors: 23 };
+    const view = classifyMetrics({ ok: true, data: { ...result.data, requests } });
+    const html = renderToStaticMarkup(<MetricsDashboard window="7d" view={view} />);
+    expect(html).toMatch(/Rejected \(invalid input\)<\/th><td[^>]*>17<\/td>/);
+    expect(html).toMatch(/Errors \(failed on our side\)<\/th><td[^>]*>23<\/td>/);
+  });
+
+  it("the full fixture's outcome rows add up to its total", () => {
+    const result = fakeMetrics("full", "7d")!;
+    if (!result.ok) throw new Error("fixture");
+    const r = result.data.requests;
+    expect(
+      r.answered + r.partial + r.insufficient_context + r.throttled + r.rejected + r.errors,
+    ).toBe(r.total);
+  });
+
   it("says rejected requests are outside the latency", () => {
     expect(render("full")).toContain("cache hits, throttled and rejected requests excluded");
   });

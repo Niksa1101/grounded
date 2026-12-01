@@ -17,13 +17,15 @@ below computes the counts, and this module only divides.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import logging
+from collections.abc import Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from types import MappingProxyType
 from typing import Any, Final
 
 from psycopg import AsyncConnection
 from psycopg.rows import dict_row
+from pydantic import ValidationError
 
 from grounded.schemas.metrics import (
     Cost,
@@ -36,6 +38,8 @@ from grounded.schemas.metrics import (
     StageLatency,
     Window,
 )
+
+logger = logging.getLogger(__name__)
 
 WINDOW_DAYS: Final[Mapping[Window, int]] = MappingProxyType({"1d": 1, "7d": 7, "30d": 30})
 
@@ -70,7 +74,9 @@ SELECT
     count(*) FILTER (WHERE outcome = 'partial')                   AS partial,
     count(*) FILTER (WHERE outcome = 'insufficient_context')      AS insufficient_context,
     count(*) FILTER (WHERE throttled)                             AS throttled,
-    count(*) FILTER (WHERE NOT served AND NOT throttled)          AS errors,
+    count(*) FILTER (WHERE outcome = 'bad_request')               AS rejected,
+    count(*) FILTER (WHERE NOT served AND NOT throttled
+        AND outcome <> 'bad_request')                             AS errors,
     count(*) FILTER (WHERE cache_hit)                             AS cache_hits,
     count(*) FILTER (WHERE served)                                AS served,
     count(*) FILTER (WHERE served AND NOT cache_hit)              AS served_uncached,
@@ -112,7 +118,9 @@ FROM w
 # The last N whole UTC days, today included, each present even without a request. ``requests`` and
 # ``shadow_usd`` count every user row of the day; the percentiles only the timed ones, as the
 # window's ``latency_ms.total`` does. (Not ``v_request_stats_daily``: its percentiles include cache
-# hits and throttled rows, so a day of cache hits would hide a slow generated answer.)
+# hits and throttled rows, so a day of cache hits would hide a slow generated answer.) The cutoff
+# casts the first day to ``timestamp`` first: ``date AT TIME ZONE`` would go through ``timestamptz``
+# in the session's zone and move the cutoff off UTC midnight.
 _DAILY_SQL: Final = (
     """
 WITH days AS (
@@ -128,7 +136,8 @@ user_rows AS (
     + _TIMED
     + """) AS timed
     FROM v_request_metrics
-    WHERE created_at >= ((now() AT TIME ZONE 'utc')::date - (%(days)s - 1)) AT TIME ZONE 'utc'
+    WHERE created_at
+        >= ((now() AT TIME ZONE 'utc')::date - (%(days)s - 1))::timestamp AT TIME ZONE 'utc'
 )
 SELECT
     d.day,
@@ -166,6 +175,28 @@ def _per_1k(total: Decimal, denominator: int) -> float | None:
     return None if denominator == 0 else _usd(total * 1000 / denominator)
 
 
+def _eval_rows(rows: Sequence[Mapping[str, Any]]) -> list[EvalRunSummary]:
+    """The rows that match the contract. An invalid one is left out and logged, so one bad
+    ``metrics`` JSON cannot take down the whole dashboard. Its (suite, config) is then missing:
+    the query picked the newest row, and there is no fallback to an older one."""
+    summaries: list[EvalRunSummary] = []
+    for row in rows:
+        try:
+            summaries.append(EvalRunSummary.model_validate(row))
+        except ValidationError as exc:
+            # Where it failed, never the message or a value (as request_log.py logs a failure).
+            logger.warning(
+                "eval run skipped: invalid row",
+                extra={
+                    "suite": row["suite"],
+                    "config": row["config"],
+                    "git_sha": row["git_sha"],
+                    "loc": [".".join(map(str, error["loc"])) for error in exc.errors()],
+                },
+            )
+    return summaries
+
+
 async def fetch_metrics_summary(conn: AsyncConnection[Any], window: Window) -> MetricsSummary:
     """Everything the dashboard shows for ``window``, read in one transaction of ``conn``."""
     params = {"days": WINDOW_DAYS[window]}
@@ -190,6 +221,7 @@ async def fetch_metrics_summary(conn: AsyncConnection[Any], window: Window) -> M
             partial=agg["partial"],
             insufficient_context=agg["insufficient_context"],
             throttled=agg["throttled"],
+            rejected=agg["rejected"],
             errors=agg["errors"],
             cache_hits=agg["cache_hits"],
         ),
@@ -222,5 +254,5 @@ async def fetch_metrics_summary(conn: AsyncConnection[Any], window: Window) -> M
             )
             for row in daily
         ],
-        evals=[EvalRunSummary.model_validate(row) for row in evals],
+        evals=_eval_rows(evals),
     )

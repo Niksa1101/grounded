@@ -16,4 +16,14 @@ confidence heuristic (PRD §9, Phase 8; FR-27, D26, D38).
 - [8.04 — Confidence calibration report](8.04-calibration.md)
 - [8.05 — Cost and latency in README, Phase 8 closeout](8.05-closeout.md)
 
+## Review follow-ups (2026-12-01)
+
+A code review of 8.01–8.05 (#132–#137) found no blocker, but found a bug (the first day of the `daily` series lost
+rows when the database session was not in UTC), an invalid `eval_runs` row failing the whole summary, `bad_request`
+counted among the public "Errors", an understated age of the `/api/metrics` JSON and an undocumented local pytest
+prerequisite. Decisions of the Author (2026-12-01): `requests` gets the field `rejected` (an approved API change); an
+invalid eval row is skipped with a WARNING; the views get documentation only; one ticket, one PR.
+
+- [R.32 — Phase 8 review follow-ups](R.32-review-followups.md)
+
 Rules for working a ticket: [../README.md](../README.md).
