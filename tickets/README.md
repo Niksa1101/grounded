@@ -240,6 +240,7 @@ Owner: **G** = Agent, **A** = Author, **A+G** = together, **D** = Author decides
 | [8.04](phase-8/8.04-calibration.md) | Confidence calibration report | Author | A (delegated to G, 2026-10-26) | done | [#136](https://github.com/Niksa1101/grounded/pull/136) |
 | [8.05](phase-8/8.05-closeout.md) | Cost and latency in README, Phase 8 closeout | Closeout | A (delegated to G, 2026-10-26) | done | [#137](https://github.com/Niksa1101/grounded/pull/137) |
 | [R.32](phase-8/R.32-review-followups.md) | Phase 8 review follow-ups: daily cutoff, rejected count, eval-row resilience | Build | G | done | [#138](https://github.com/Niksa1101/grounded/pull/138) |
+| [R.33](phase-8/R.33-metrics-build-skew.md) | A new metrics API field must not break the frontend build | Build | G | done | [#139](https://github.com/Niksa1101/grounded/pull/139) |
 | **9** | **[Hardening and polish](phase-9/README.md)** | | | | |
 | [9.01](phase-9/9.01-failure-modes.md) | Failure-mode analysis from real data | Build | A+G | todo | |
 | [9.02](phase-9/9.02-workflow-liveness.md) | Scheduled-workflow liveness check | Build | G | todo | |
