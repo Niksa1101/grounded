@@ -146,6 +146,15 @@ uv run ruff check . && uv run ruff format --check . && uv run pyright
 ```
 
 ```bash
+# Once, with network, before the first `uv run pytest` and again after the temp folder is cleaned: it downloads the
+# tokenizer file into tiktoken's cache. The tests block the network, so without it the tests that count tokens with
+# tiktoken fail. tiktoken caches in a temp folder by default; TIKTOKEN_CACHE_DIR set to a lasting one (for example the
+# absolute path of backend/.cache/tiktoken, gitignored as `.cache/`), for this command and for pytest, avoids the
+# repeat. CI warms its own cache (ci.yml).
+uv run python -c "import tiktoken; tiktoken.get_encoding('o200k_base')"
+```
+
+```bash
 uv run pytest
 ```
 

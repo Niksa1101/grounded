@@ -938,6 +938,10 @@
             "type": "integer",
             "title": "Throttled"
           },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
           "errors": {
             "type": "integer",
             "title": "Errors"
@@ -955,11 +959,12 @@
           "partial",
           "insufficient_context",
           "throttled",
+          "rejected",
           "errors",
           "cache_hits"
         ],
         "title": "RequestCounts",
-        "description": "User requests in the window (``source`` web or api; CI's eval rows are never counted).\n\n``answered + partial + insufficient_context + throttled + errors == total``: ``throttled`` is\n``rate_limited`` and ``budget_exhausted``, ``errors`` every other outcome (``bad_request``,\n``validation_failed``, ``provider_unavailable``, ``internal_error``, ``deadline_exceeded``).\n``cache_hits`` is a subset of the three served outcomes."
+        "description": "User requests in the window (``source`` web or api; CI's eval rows are never counted).\n\n``answered + partial + insufficient_context + throttled + rejected + errors == total``:\n``throttled`` is ``rate_limited`` and ``budget_exhausted``; ``rejected`` is ``bad_request``\n(input refused before the pipeline, the client's error); ``errors`` is the service's own\nfailures (``validation_failed``, ``provider_unavailable``, ``internal_error``,\n``deadline_exceeded``). ``cache_hits`` is a subset of the three served outcomes."
       },
       "StageLatency": {
         "properties": {

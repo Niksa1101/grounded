@@ -40,10 +40,11 @@ class _Model(BaseModel):
 class RequestCounts(_Model):
     """User requests in the window (``source`` web or api; CI's eval rows are never counted).
 
-    ``answered + partial + insufficient_context + throttled + errors == total``: ``throttled`` is
-    ``rate_limited`` and ``budget_exhausted``, ``errors`` every other outcome (``bad_request``,
-    ``validation_failed``, ``provider_unavailable``, ``internal_error``, ``deadline_exceeded``).
-    ``cache_hits`` is a subset of the three served outcomes.
+    ``answered + partial + insufficient_context + throttled + rejected + errors == total``:
+    ``throttled`` is ``rate_limited`` and ``budget_exhausted``; ``rejected`` is ``bad_request``
+    (input refused before the pipeline, the client's error); ``errors`` is the service's own
+    failures (``validation_failed``, ``provider_unavailable``, ``internal_error``,
+    ``deadline_exceeded``). ``cache_hits`` is a subset of the three served outcomes.
     """
 
     total: int
@@ -51,6 +52,7 @@ class RequestCounts(_Model):
     partial: int
     insufficient_context: int
     throttled: int
+    rejected: int
     errors: int
     cache_hits: int
 
@@ -127,7 +129,7 @@ class EvalRunSummary(_Model):
     status: Literal["pass", "fail", "inconclusive"]
     case_count: int
     # The type of EvalRunRow.metrics (its only writer, `grounded eval record`): a hand-written row
-    # of another shape fails validation here and the endpoint answers 500.
+    # of another shape fails validation here, is left out of `evals` and is logged as a WARNING.
     metrics: dict[str, float | int]
     report_url: str | None
 

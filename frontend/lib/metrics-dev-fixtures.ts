@@ -23,7 +23,16 @@ function full(window: MetricsWindow, now: number): MetricsSummary {
   return {
     window,
     generated_at: new Date(now).toISOString(),
-    requests: { total: 42, answered: 30, partial: 4, insufficient_context: 3, throttled: 3, errors: 2, cache_hits: 9 },
+    requests: {
+      total: 42,
+      answered: 30,
+      partial: 4,
+      insufficient_context: 3,
+      throttled: 3,
+      rejected: 1,
+      errors: 1,
+      cache_hits: 9,
+    },
     rates: { cache_hit: 9 / 37, fallback: 2 / 27, validation_retry: 3 / 27, validation_failure: 1 / 27 },
     latency_ms: {
       total: { p50: 3120, p95: 7040, n: 30 },
@@ -68,7 +77,16 @@ function empty(window: MetricsWindow, now: number): MetricsSummary {
   return {
     window,
     generated_at: new Date(now).toISOString(),
-    requests: { total: 0, answered: 0, partial: 0, insufficient_context: 0, throttled: 0, errors: 0, cache_hits: 0 },
+    requests: {
+      total: 0,
+      answered: 0,
+      partial: 0,
+      insufficient_context: 0,
+      throttled: 0,
+      rejected: 0,
+      errors: 0,
+      cache_hits: 0,
+    },
     rates: { cache_hit: null, fallback: null, validation_retry: null, validation_failure: null },
     latency_ms: { total: none, embed: none, retrieval: none, rerank: none, llm: none },
     cost: { shadow_usd_total: 0, per_1k_questions_usd: null, per_1k_uncached_usd: null },

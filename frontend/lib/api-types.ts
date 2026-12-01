@@ -361,10 +361,11 @@ export interface components {
          * RequestCounts
          * @description User requests in the window (``source`` web or api; CI's eval rows are never counted).
          *
-         *     ``answered + partial + insufficient_context + throttled + errors == total``: ``throttled`` is
-         *     ``rate_limited`` and ``budget_exhausted``, ``errors`` every other outcome (``bad_request``,
-         *     ``validation_failed``, ``provider_unavailable``, ``internal_error``, ``deadline_exceeded``).
-         *     ``cache_hits`` is a subset of the three served outcomes.
+         *     ``answered + partial + insufficient_context + throttled + rejected + errors == total``:
+         *     ``throttled`` is ``rate_limited`` and ``budget_exhausted``; ``rejected`` is ``bad_request``
+         *     (input refused before the pipeline, the client's error); ``errors`` is the service's own
+         *     failures (``validation_failed``, ``provider_unavailable``, ``internal_error``,
+         *     ``deadline_exceeded``). ``cache_hits`` is a subset of the three served outcomes.
          */
         RequestCounts: {
             /** Total */
@@ -377,6 +378,8 @@ export interface components {
             insufficient_context: number;
             /** Throttled */
             throttled: number;
+            /** Rejected */
+            rejected: number;
             /** Errors */
             errors: number;
             /** Cache Hits */
