@@ -513,8 +513,8 @@ Sorted by the nDCG@5 delta (losses first), then by question id. A rank is the 1-
   skipped). So the protection rests on the label being added to every quality-affecting PR (AGENTS.md §7) and on the
   review. The gate also sees format and schema regressions better than wording ones: see
   [limitations](#failure-modes-and-limitations).
-- A run on `main` is also recorded in the `eval_runs` table for the dashboard (aggregates only). That write is shipped
-  **disabled** until the repository variable `EVAL_RECORD_RUNS` is set to `true`.
+- A run on `main` is also recorded in the `eval_runs` table for the dashboard (aggregates only). That write shipped
+  **disabled** until the repository variable `EVAL_RECORD_RUNS` was set to `true` (2026-10-26).
 
 **Retrieval gate demonstration.** A deliberately broken fusion (the dense term dropped from the RRF score) blocked by the
 retrieval gate ([run](https://github.com/Niksa1101/grounded/actions/runs/37453667731), closed PR
@@ -637,16 +637,19 @@ not traffic from other users, and the sample is small.
 - Latency is measured in the backend over the 20 requests that ran the pipeline, the 4 failed ones included. It does not
   contain the browser's network time or the hop through the frontend proxy, although the dashboard labels the row "end to
   end".
-- The p50 is within the NFR-1 target of 4 s; **the p95 is not within its 8 s** ([PRD §7](docs/PRD.md#7-non-functional-requirements)).
-  With n = 20 a p95 rests on the one or two slowest requests.
+- NFR-1 ([PRD §7](docs/PRD.md#7-non-functional-requirements): warm end-to-end p50 ≤ 4 s, p95 ≤ 8 s) cannot be judged from
+  these figures, which are not end-to-end and do not separate cold starts or failed requests. The backend p50 is under 4 s,
+  which does not show the target is met; **the backend p95 is already above 8 s**. With n = 20 a p95 rests on the one or two
+  slowest requests.
 - **Four of 22 requests failed.** The Author saw `503 provider_unavailable`: one question answered on a second try, another
   still failed after several. The cause has **not been diagnosed**.
-- The fallback and retry rates are far from what the evals suggest (their runs use the first provider alone, and every reply
-  passed the schema on the first try). "Fallback used" counts requests that tried the second provider, whether or not it
-  answered. Why this happened has **not been analysed**.
+- The fallback and retry rates are far from what the evals suggest (their runs use the first provider alone, and in the
+  `no_rag` and `hybrid` baselines, n = 30 each, every reply passed the schema on the first try). "Fallback used" marks a
+  request that went past the first provider, whether or not it was then answered. With 9 such requests, at most 4 failures
+  and no cache hit, **at least 5 answers came from Groq**. Why Gemini was passed over has **not been analysed**.
 - The cost per 1,000 questions is higher than the eval's ($1.69 in the [table above](#evaluation)). The total includes failed
   requests while the divisor counts served answers only; how much of the gap that explains was not measured.
-- No out-of-scope question reached the service in this session, so refusal behavior is not covered by these numbers.
+- No request ended as `insufficient_context`, so these numbers show nothing about refusal behavior.
 
 ### Free-tier limits (checked 2026-12-01)
 
@@ -654,7 +657,7 @@ not traffic from other users, and the sample is small.
 |---|---|---|
 | Vercel Hobby | 4 hours of Active CPU, 360 GB-hours of provisioned memory, 1,000,000 function invocations, 100 GB of Fast Data Transfer, 1 hour of runtime logs | [Hobby plan](https://vercel.com/docs/plans/hobby) |
 | Neon Free | 100 CU-hours per project a month, 1 GB of storage per project, 5 GB of network transfer per project, scale to zero after 5 minutes | [Plans](https://neon.com/docs/introduction/plans) |
-| Gemini API, free tier | The docs publish no per-model free limits: they are per project, shown only in AI Studio, and the daily quota resets at midnight Pacific. Observed: embedding stopped on the daily quota after 1,000 texts (2026-11-30). Generator: 500 requests a day as read in AI Studio on 2026-10-11, **not re-checked** | [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits); PRD §12 |
+| Gemini API, free tier | The docs page gives no free-tier request limits for the two models used here: limits are per project, shown in AI Studio, and the daily quota resets at midnight Pacific. Observed: embedding stopped on the daily quota after 1,000 texts ([run of 2026-11-30](https://github.com/Niksa1101/grounded/actions/runs/46414491851)). Generator: 500 requests a day as read in AI Studio on 2026-10-11 (PRD §12), **not re-checked** | [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) |
 | Groq, free plan, `openai/gpt-oss-120b` | 30 requests and 8,000 tokens a minute, 1,000 requests and 200,000 tokens a day, for the whole organization | [Rate limits](https://console.groq.com/docs/rate-limits) |
 | Cohere trial key | 1,000 API calls a month, Rerank 10 a minute | [Rate limits](https://docs.cohere.com/docs/rate-limits) |
 
@@ -699,13 +702,13 @@ tokens, so the fallback takes **about 2 to 3 questions a minute and about 65 to 
 request of 7,880 plus 1,266 tokens would not fit a window at all (PRD D57, §12). On a day with evals the fallback can be
 exhausted too, which is the all-providers-open `503`.
 
-**What is not measured.** No fallback against live Groq has been examined request by request, and no real Gemini 429 has been recorded:
+**What is not measured.** No fallback to live Groq has been examined request by request, and no real Gemini 429 has been recorded:
 every 429 in the tests and in the demo is scripted, and the committed 429 and 5xx fixtures are hand-made. The deployed demo
 has the fallback **configured** since 2026-10-23: `GROQ_API_KEY` and `GROQ_MODEL` are set in Vercel ([step 3.2a of the Vercel
 runbook](docs/runbooks/vercel-deploy.md#32a-optional-enable-the-groq-fallback-your-production-decision)), and the startup line
 `generator providers ready` lists `["gemini", "groq"]` with no `fallback provider skipped` WARNING. On 2026-12-01 the
-dashboard counted 9 of 20 generated requests that used the fallback ([production snapshot](#production-snapshot-2026-12-01));
-that aggregate does not say how many of them Groq answered, or why Gemini was passed over. `groq` cannot be the
+dashboard counted 9 of 20 generated requests that used the fallback, so at least 5 answers came from Groq
+([production snapshot](#production-snapshot-2026-12-01)); the aggregate does not say why Gemini was passed over. `groq` cannot be the
 *first* provider (the answer-cache key does not hold its reasoning effort), and `grounded ask` and the evals run the first
 provider alone, without breakers. The open items are in [PRD §12, "Phase 7 closed"](docs/PRD.md#12-assumptions-and-open-items).
 
@@ -729,7 +732,7 @@ traffic, and the systematic analysis from request logs is Phase 9. `PRD §12` is
 | **The judge was shown to be thin where it matters** | Correctness agreement with the Author is the weak spot of the [judge–human agreement](#judge-human-agreement), and no real claim in the sample was `NOT_SUPPORTED` | The faithfulness baseline means "the judge found no unsupported claim", not a verified zero hallucination rate |
 | **A red `eval` could be merged** | The demo PR #86 showed `MERGEABLE` because `eval` was not a required check; making it required (#88, 2026-10-10) turned it `BLOCKED` (PRD §12) | The label `run-eval` is still the weak point: a quality-affecting PR without it is not evaluated |
 | **The demo was down for a week because of another project** | Vercel paused the whole Hobby team on 2026-10-16 for Fluid Active CPU (4 hours a month), used by a different project of the Author's; both URLs answered `402 DEPLOYMENT_DISABLED` and the daily keep-warm failed from 2026-10-16 to 2026-10-23 (PRD §12) | A Hobby team's allowance is shared by all its projects. The demo now lives in an account of its own |
-| **Live requests failed with `503 provider_unavailable`** | 4 errors in 22 requests on 2026-12-01 ([production snapshot](#production-snapshot-2026-12-01), PRD §12) | Seen with the fallback configured. Not diagnosed |
+| **Live requests failed** | 4 errors in 22 requests on 2026-12-01 ([production snapshot](#production-snapshot-2026-12-01), PRD §12). The Author saw `503 provider_unavailable` on two questions; the error codes of the four rows were not checked | Happened with the fallback configured. Not diagnosed |
 | **Citation precision is the weakest scored generation metric** | the generation table above (it has no PRD §8 target) | Not analysed yet |
 
 ### Limitations
@@ -898,7 +901,10 @@ Production Neon is migrated, seeded and given its least-privilege `app` role by 
 manual workflow [`ingest.yml`](.github/workflows/ingest.yml) (owner role, direct URL, embeddings restored from the CI
 cache) and the runbook [docs/runbooks/neon-production.md](docs/runbooks/neon-production.md) (the role, the grants of
 [DB §5](docs/DB.md), the manual least-privilege checks, rollback). The runtime only ever gets the pooled `app` URL.
-Neither is run by CI or by an agent. The runbook's last, optional step is the repository variable `EVAL_RECORD_RUNS`.
+Neither is run by CI or by an agent. Later migrations go through [`migrate.yml`](.github/workflows/migrate.yml), a manual
+workflow that applies pending migrations and nothing else; an agent may start it only with the Author's go-ahead, and the
+`neon-production` environment asks for a reviewer ([Tech §17](docs/Tech.md)). The runbook's last, optional step is the
+repository variable `EVAL_RECORD_RUNS`.
 
 ## Deployment (Vercel)
 
@@ -950,7 +956,7 @@ ping uses the repository secret `PROXY_SHARED_SECRET`.
 | 4 | promptfoo generation eval + CI quality gate | ✅ done ([closeout](tickets/phase-4/4.12-closeout.md)) |
 | 5 | UI, abuse protection, deployment. **MVP** | ✅ done, live ([closeout](docs/runbooks/mvp-closeout.md); [MVP status](#mvp-status)) |
 | 6 | Re-ranking with measured lift | ✅ done: nDCG@5 0.665 to 0.807 (n = 25), off in the demo ([Re-ranking: what it bought](#re-ranking-what-it-bought)) |
-| 7 | Provider fallback + circuit breaker | ✅ done: a simulated 429 on Gemini is answered by Groq and the breaker skips Gemini until reset, and the fallback rate is in the logs; configured in the deployed demo since 2026-10-23, nothing measured against live Groq ([Resilience](#resilience-fallback-and-circuit-breaker-draft)) |
+| 7 | Provider fallback + circuit breaker | ✅ done: a simulated 429 on Gemini is answered by Groq and the breaker skips Gemini until reset, and the fallback rate is in the logs; configured in the deployed demo since 2026-10-23; nothing was measured against live Groq in the phase, and the [first live session](#production-snapshot-2026-12-01) used it without a request-by-request check ([Resilience](#resilience-fallback-and-circuit-breaker-draft)) |
 | 8 | Observability dashboard, cost, calibration | ✅ done: [live dashboard](https://grounded-alpha.vercel.app/metrics), [production numbers](#production-snapshot-2026-12-01) from one small session, [calibration](#confidence-calibration) |
 | 9 | Failure-mode analysis, polish | ⬜ |
 

@@ -7,7 +7,7 @@
 |---|---|
 | Status | Phases 0–5 done. **The MVP is complete (2026-10-12):** the demo is live at `https://grounded-alpha.vercel.app` (another Vercel account since 2026-10-23, §12), and all four exit criteria of Phase 5 pass ([closeout](runbooks/mvp-closeout.md)). **Phase 6 done (2026-10-14):** `hybrid_rerank` rows are in both baselines, the lift is reported (nDCG@5 0.665 to 0.807, n = 25) and the degradation path is tested; rerank stays off in the demo ([§9](#phase-6--re-ranking-with-measured-lift), [§12](#12-assumptions-and-open-items)). **Phase 7 done (2026-10-15):** `/v1/ask` generates through the provider router, so a simulated 429 on Gemini is answered by Groq and the breaker skips Gemini until its reset, and the fallback rate is in `request_logs` and in the log lines. Nothing has been measured against live Groq or a real Gemini 429; the deployed demo has the fallback configured since 2026-10-23 ([§9](#phase-7--multi-provider-fallback--circuit-breaker), [§12](#12-assumptions-and-open-items)). **Phase 8 done (2026-12-01):** the public metrics dashboard is live, it shows p50/p95 per stage and shadow cost per 1k questions, and the calibration table is in the README; the live numbers come from one small manual session and include undiagnosed errors ([§9](#phase-8--observability-dashboard-cost-calibration), [§12](#12-assumptions-and-open-items)) |
 | Owner / Author | probniprobic4@gmail.com |
-| Last updated | 2026-10-15 |
+| Last updated | 2026-12-01 |
 | Related | [Tech.md](Tech.md) · [DB.md](DB.md) · [../AGENTS.md](../AGENTS.md) · [../README.md](../README.md) |
 
 ---
@@ -367,7 +367,8 @@ What is **not** verified and so not claimed: that a real Gemini 429 has the body
 Gemini 429 is hand-built), that Groq's real daily 429 carries a usable `retry-after`, how many function instances a burst
 creates (the breaker is per instance and in memory), and that the deployed demo falls back on a real failure (its
 `GROQ_API_KEY` and `GROQ_MODEL` are set since 2026-10-23 and the startup line lists `["gemini", "groq"]`, but no production
-request has been answered by Groq yet).
+request has been answered by Groq yet). *Superseded on 2026-12-01:* the first live session shows at least 5 answers from
+Groq (README, "Production snapshot").
 
 What stays open after Phase 7 is under "Phase 7 closed" in §12.
 
@@ -389,10 +390,11 @@ by the Agent at the Author's delegation (2026-10-26).
 | # | Exit criterion | Status | Evidence |
 |---|---|---|---|
 | 1 | Public dashboard live | **Met** | `https://grounded-alpha.vercel.app/metrics/30d` loaded on 2026-12-01 with request counts, rates, latency, cost and the latest eval rows |
-| 2 | p50/p95 per stage and shadow cost per 1k questions shown | **Met**, on a small sample | The same page, numbers as of 2026-12-01 13:10 UTC: total 2,898 / 13,914 ms, embedding 189 / 306, retrieval 19 / 38, LLM 2,623 / 13,286 (n = 20); re-ranking has no data because it is off; $3.05 per 1,000 questions (16 served answers). All of it is one manual session of the Author's (README, "Production snapshot") |
+| 2 | p50/p95 per stage and shadow cost per 1k questions shown | **Met**, on a small sample | The same page (its timestamp: 2026-12-01 13:10 UTC; the same values as the 13:09 API response in the README): total 2,898 / 13,914 ms, embedding 189 / 306, retrieval 19 / 38, LLM 2,623 / 13,286 (n = 20); re-ranking has no data because it is off; $3.05 per 1,000 questions (16 served answers). All of it is one manual session of the Author's (README, "Production snapshot") |
 | 3 | Calibration table in the README | **Met** | README "Confidence calibration" (8.04), which a test compares with `eval/calibration/v1.md`. The check is weak: all 53 judged claims were supported and none fell in the low bucket |
 
-The numbers do not meet NFR-1 at p95 (8 s) and the session had errors; see "Phase 8 closed" in §12.
+The backend p95 is above the 8 s of NFR-1 (which is an end-to-end target, so these figures cannot show it met) and the
+session had errors; see "Phase 8 closed" in §12.
 
 ### Phase 9 — Hardening and polish (buffer)
 - Failure-mode analysis from real logs and eval failures (taxonomy + examples) → README.
@@ -658,6 +660,7 @@ Source: planning Q&A, 2026-09-24. Changing any of these requires an explicit dec
   **Status at the Phase 4 closeout (2026-10-10):** the variable is not set (`gh variable list` is empty), and the step
   writes to a production `eval_runs` table that exists only once Neon production is migrated (5.09, still `todo`). So
   the Author sets `EVAL_RECORD_RUNS=true` after 5.09, not before; Phase 4 closes with the step shipped and disabled.
+  **Enabled on 2026-10-26** (Phase 8, set by the Agent at the Author's authorization); rows reach the dashboard.
 - ~~The generation gate says `fail`, not `inconclusive`, when every generator call of a gated config failed (found in
   4.10c).~~ Fixed in #80: a config with no answered case has no index to compare (Tech §15.5, "As built in 4.08",
   item 7), so a total outage is `inconclusive`.
@@ -799,7 +802,8 @@ Source: planning Q&A, 2026-09-24. Changing any of these requires an explicit dec
   (8) of the Phase 7 decision above). (5) *The Vercel environment.* Setting `GROQ_API_KEY` and `GROQ_MODEL` on the backend
   project is the Author's step; Phase 7 set nothing in Vercel, Neon or GitHub. **Done on 2026-10-23** in the new Vercel
   account (see the item on the account move): the startup line `generator providers ready` lists `["gemini", "groq"]`,
-  `primary_only` false, and there is no `fallback provider skipped` WARNING. No production request has used Groq yet.
+  `primary_only` false, and there is no `fallback provider skipped` WARNING. No production request has used Groq yet
+  (*superseded on 2026-12-01*, see "Phase 8 closed").
   **The runbook discrepancy is settled (PR #129):** the Vercel runbook told the Author **not** to set `GROQ_API_KEY`,
   true while Groq was only the eval judge. It now documents the pair as the **optional** step 3.2a (the two
   `vercel env add` commands, the key typed at the prompt, the redeploy, and a check: the startup line
@@ -913,7 +917,7 @@ Source: planning Q&A, 2026-09-24. Changing any of these requires an explicit dec
   `request_logs` (`outcome`, `error_code`, `provider`, the stage latencies) holds the rows of 2026-12-01, and Vercel's
   runtime logs are kept for one hour on Hobby. (2) *Fallback and retry rates.* 9 of 20 generated requests used the
   fallback and 6 of 20 needed a validation retry; the cause was not analysed. Both belong to the failure-mode analysis
-  (ticket 9.01). (3) *Latency.* p95 was 13,914 ms against the NFR-1 target of 8 s (n = 20, backend time, failed requests
-  included). (4) *Dashboard.* The row "Total (end to end)" is backend request time, without the proxy hop or the
+  (ticket 9.01). (3) *Latency.* The backend p95 was 13,914 ms, above the 8 s of the end-to-end target NFR-1 (n = 20, failed
+  requests included). (4) *Dashboard.* The row "Total (end to end)" is backend request time, without the proxy hop or the
   browser's network; and on a quiet site the first visit shows an older cached copy. (5) *Sample.* One manual session,
-  no refusal in it; the numbers say little about real use.
+  no request ended as a refusal; the numbers say little about real use.

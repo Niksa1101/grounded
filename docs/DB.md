@@ -658,7 +658,7 @@ and then deleted by the ingest CLI (`grounded index prune`). Chunks and document
 | One index version (~3k chunks) + GIN index | ~25 MB |
 | 3 retained index versions | ~75 MB |
 | `request_logs` row | ~0.5 KB → 100k rows ≈ 50 MB |
-| Total expected | < 150 MB (well under the 0.5 GB free limit) |
+| Total expected | < 150 MB (well under the 1 GB free limit, checked 2026-12-01) |
 
 ## 12. Local tooling
 
