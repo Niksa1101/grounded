@@ -8,6 +8,7 @@ npm ci
 npm run dev        # http://localhost:3000
 npm run lint
 npm run typecheck  # next typegen && tsc --noEmit
+npm test           # vitest run
 npm run build
 ```
 
