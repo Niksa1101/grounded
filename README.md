@@ -811,7 +811,7 @@ No LangChain, LlamaIndex, LiteLLM or ORMs. The mechanics are implemented and tes
 ```
 backend/     FastAPI app, ingest CLI, retrieval, generation, evals (Python package `grounded`)
 frontend/    Next.js UI (ask page, metrics dashboard, proxy route handlers)
-eval/        golden set, promptfoo config, committed baselines
+eval/        golden set, promptfoo config, baselines, judge agreement, calibration report
 infra/       docker-compose (pgvector for local dev and CI)
 docs/        PRD, technical design, database design, runbooks (docs/runbooks/)
 ```
