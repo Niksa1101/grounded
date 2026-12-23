@@ -10,6 +10,7 @@ npm run lint
 npm run typecheck  # next typegen && tsc --noEmit
 npm test           # vitest run
 npm run build
+npm run generate:api  # OpenAPI dump and lib/api-types.ts; needs uv and ../backend
 ```
 
 Development only: `/?fake=<name>` (`answered`, `partial`, `insufficient`, `slow`, `rate_limited`, `rate_limited_day`, `budget`, `error`, `proxy_timeout`, `network`) answers from canned fixtures (`lib/dev-fixtures.ts`), so every state of the ask page can be seen without a backend. It is compiled out of production builds (Tech §19).
