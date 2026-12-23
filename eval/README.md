@@ -8,6 +8,7 @@ The eval harness that gates quality-affecting PRs (see [docs/Tech.md](../docs/Te
 | `baselines/` | committed baseline metrics; changed only by an `eval: update baseline (<reason>)` PR | Phase 1 (retrieval), Phase 4 (generation) |
 | `promptfoo/` | generation eval: `promptfooconfig.yaml` (what CI runs), `promptfooconfig.rerank.yaml` (`hybrid_rerank`, by hand only) and three thin shims (`provider.py`, `asserts.py`, `tests_loader.py`) over `backend/src/grounded/evals/promptfoo_*.py`, which is where the code is linted, type-checked and tested | Phase 4 (4.05, 4.06), Phase 6 (6.04) |
 | `judge_agreement/` | the judge-human agreement sheet (the Author's labels) and how it was drawn | Phase 4 (4.11) |
+| `calibration/` | generated confidence calibration report (`v1.md`, written by `grounded eval calibration`) | Phase 8 (8.04) |
 | `results/` | run outputs, **gitignored** | — |
 
 Metric numbers in the README, PRs and baselines come only from committed eval output. Never edit them by hand.
