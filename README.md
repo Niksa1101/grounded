@@ -932,6 +932,7 @@ CI touches Neon production or a Vercel project on its own.
 | [docs/runbooks/vercel-deploy.md](docs/runbooks/vercel-deploy.md) | the two Vercel projects, environment variables, previews without secrets, the first-deployment checklist (V1 to V17), the cold-start measurement |
 | [docs/runbooks/mvp-closeout.md](docs/runbooks/mvp-closeout.md) | the MVP exit criteria with evidence, the manual check of the rate limit and the budget, what is deferred |
 | [docs/runbooks/rerank-eval.md](docs/runbooks/rerank-eval.md) | the `hybrid_rerank` evals, by hand with the Author's Cohere, Gemini and Groq keys: the settings, the 150-call budget, the comparison run, the generation run, the baseline PR |
+| [docs/runbooks/fallback-demo.md](docs/runbooks/fallback-demo.md) | the provider fallback and circuit breaker demo: fake providers, a local database, no API call |
 
 | Workflow | Trigger | State on 2026-10-12 |
 |---|---|---|
