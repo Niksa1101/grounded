@@ -802,7 +802,7 @@ stands behind it (NFR-4, PRD D32, [Tech §12](docs/Tech.md)):
 
 Python 3.12 · FastAPI · Pydantic v2 · psycopg 3 · PostgreSQL 17 + pgvector (Neon) · Gemini (embeddings + generation)
 · Groq (fallback + judge) · Cohere Rerank · promptfoo · pytest · uv · ruff · pyright · Next.js + TypeScript + Tailwind
-· GitHub Actions · Vercel (frontend + backend functions)
+· shadcn/ui · GitHub Actions · Vercel (frontend + backend functions)
 
 No LangChain, LlamaIndex, LiteLLM or ORMs. The mechanics are implemented and tested directly.
 
