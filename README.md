@@ -814,7 +814,7 @@ frontend/    Next.js UI (ask page, metrics dashboard, proxy route handlers)
 eval/        golden set, promptfoo config, baselines, judge agreement, calibration report
 infra/       docker-compose (pgvector for local dev and CI)
 .github/     GitHub Actions workflows
-docs/        PRD, technical design, database design, runbooks (docs/runbooks/)
+docs/        PRD, technical design, database design, runbooks (docs/runbooks/), screenshots
 tickets/     delivery tickets for Phases 2 to 9, one folder per phase
 ```
 
